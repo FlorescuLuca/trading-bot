@@ -3,9 +3,21 @@ import re
 import trafilatura
 from playwright.sync_api import sync_playwright
 from playwright.sync_api import Error as PlaywrightError
-from config import FAILURE_MESSAGES
+from config import (
+    FAILURE_MESSAGES,
+    MIN_CONTENT_WORDS,
+    PLAYWRIGHT_HEADLESS,
+    PLAYWRIGHT_JAVASCRIPT_ENABLED,
+    PLAYWRIGHT_NAVIGATION_TIMEOUT_MS,
+    PLAYWRIGHT_POST_NAVIGATION_WAIT_MS,
+    PLAYWRIGHT_WAIT_UNTIL,
+    REQUEST_TIMEOUT_SECONDS,
+    REQUEST_USER_AGENT,
+    TIMESTAMP_LINE_PATTERN,
+)
+from models import Article
 
-TIMESTAMP_LINE = re.compile(r"(?m)^\s*[-–—]?\s*\d{1,2}:\d{2}\s*$")
+TIMESTAMP_LINE = re.compile(TIMESTAMP_LINE_PATTERN)
 
 def valid_content(text):
     if text is None or not text.strip():
@@ -13,34 +25,34 @@ def valid_content(text):
 
     text = text.lower()
     text = re.sub(TIMESTAMP_LINE, "", text)
-    if len(text.split()) <= 80:
+    if len(text.split()) <= MIN_CONTENT_WORDS:
         return False
 
     return not any(message in text for message in FAILURE_MESSAGES)
 
-def scrape_playwright(articles):
+def scrape_playwright(articles: list[Article]) -> None:
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=PLAYWRIGHT_HEADLESS)
 
         for article in articles:
             print(f"Retrying article {article['title']}")
             page = None
             try:
                 page = browser.new_page(
-                    java_script_enabled=True
+                    java_script_enabled=PLAYWRIGHT_JAVASCRIPT_ENABLED
                 )
 
                 response = page.goto(
                     article["url"],
-                    wait_until="domcontentloaded",
-                    timeout=20000
+                    wait_until=PLAYWRIGHT_WAIT_UNTIL,
+                    timeout=PLAYWRIGHT_NAVIGATION_TIMEOUT_MS
                 )
 
                 if response is None:
                     print(f"No navigation response: {article['url']}")
                     continue
 
-                page.wait_for_timeout(5000)
+                page.wait_for_timeout(PLAYWRIGHT_POST_NAVIGATION_WAIT_MS)
 
                 html = page.content()
 
@@ -59,15 +71,13 @@ def scrape_playwright(articles):
         browser.close()
 
 def scrape_article(session, url):
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/131.0.0.0 Safari/537.36"
-        )
-    }
+    headers = {"User-Agent": REQUEST_USER_AGENT}
     try:
-        response = session.get(url, headers=headers, timeout=10)
+        response = session.get(
+            url,
+            headers=headers,
+            timeout=REQUEST_TIMEOUT_SECONDS
+        )
         text = trafilatura.extract(response.text)
 
         if text is None:
@@ -84,11 +94,11 @@ def scrape_article(session, url):
         print(f"Request error: {error}")
         return
 
-def scrape_articles(articles, session):
+def scrape_articles(articles: list[Article], session) -> list[Article]:
     retry_articles = []
 
     for article in articles:
-        print(f"Scraping article {article["title"]}")
+        print(f"Scraping article {article['title']}")
         text = scrape_article(session, article["url"])
         if(valid_content(text)):
             article["content"] = text
@@ -99,3 +109,5 @@ def scrape_articles(articles, session):
     if retry_articles:
         print(f"Retrying {len(retry_articles)} articles...")
         scrape_playwright(retry_articles)
+
+    return articles

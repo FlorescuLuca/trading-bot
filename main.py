@@ -4,16 +4,16 @@ from news_scraper import scrape_articles
 
 if __name__ == "__main__":
     articles = []
-    feedUrls = create_feeds()
+    feeds = create_feeds()
     print("Collecting articles..")
-    for feed in feedUrls:
-        collect_articles(feed["url"], feed["query"], articles)
+    for feed in feeds:
+        articles.extend(collect_articles(feed["url"], feed["query"]))
 
     collected_articles = len(articles)
     print(f"Collected {collected_articles} articles")
 
     with requests.Session() as session:
-        scrape_articles(articles, session)
+        articles = scrape_articles(articles, session)
 
     articles = [
         article for article in articles
@@ -23,7 +23,7 @@ if __name__ == "__main__":
     success_articles = len(articles)
 
     for article in articles:
-        print(article["query"])
+        print(", ".join(article["queries"]))
         print(len(article["content"].split()))
         print('-' * 50)
         print(article["content"])
