@@ -1,7 +1,7 @@
 FEED_PARAMS = {
     "language": "en-US",
     "country": "US",
-    "timeframe": "1h"
+    "timeframe": "1d"
 }
 
 FEED_QUERIES = [
@@ -26,13 +26,14 @@ FEED_QUERIES = [
     "ASML stock",
     "TSMC stock",
 ]
+
 FAILURE_MESSAGES = [
     "javascript disabled",
     "enable javascript",
     "enable js",
     "javascript",
     "please enable js",
-    "supports javascript"
+    "supports javascript",
     "disable any ad blocker",
     "ad blocker",
     "access denied",
@@ -41,5 +42,7 @@ FAILURE_MESSAGES = [
     "checking your browser",
     "automated requests",
     "protect against malicious bots",
+    "confirm you are human",
+    "the action you just performed",
     "403"
 ]

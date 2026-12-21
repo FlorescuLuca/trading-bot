@@ -11,9 +11,11 @@ def create_feed(query):
         "ceid": f"{FEED_PARAMS['country']}:{FEED_PARAMS['language'].split('-')[0]}"
     }
 
-    url = "https://news.google.com/rss/search?" + urlencode(params)
-
-    return url
+    feed = {
+        "url": "https://news.google.com/rss/search?" + urlencode(params),
+        "query": query    
+    }
+    return feed
 
 def create_feeds():
     feeds = []
@@ -24,7 +26,8 @@ def create_feeds():
 
     return feeds
 
-def collect_articles(feedUrl, articles):
+def collect_articles(feedUrl, query, articles):
+    print(f"Parsing feed {query}...")
     feed = feedparser.parse(feedUrl)
 
     with GoogleDecoder() as decoder:
@@ -41,13 +44,19 @@ def collect_articles(feedUrl, articles):
             domain=".google.com"
         )
 
+        if not feed.entries:
+            print(f"No entries foundi in feed {query}")
+
         for entry in feed.entries:
+            print(f"Decoding url for {entry.get("title")}")
             result = decoder.decode_google_news_url(entry.get("link"))
             if not result.get("success"):
                 continue
             articles.append({
                 "title": entry.get("title"),
                 "url": result["decoded_url"],
+                "query": query,
                 "published": entry.get("published"),
-                "source": entry.get("source", {}).get("title")
+                "source": entry.get("source", {}).get("title"),
+                "content": ""
             })
