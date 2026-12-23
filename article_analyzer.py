@@ -1,13 +1,18 @@
-from ollama import chat
+from openai import OpenAI
 from pydantic import BaseModel
 
 from models import AnalysisOutput, Article, Entity
 from config import MODEL_NAME, PROMPT_VERSION
 
+client = OpenAI(
+    base_url="http://127.0.0.1:10100/inference/v1",
+    api_key="not-needed"
+)
+
 def analyze_article(article: Article, entity: Entity) -> dict:
     print(f"Analyzing article{article['title']} regarding entity {entity['name']}")
 
-    response = chat(
+    response = client.chat.completions.create(
         model = MODEL_NAME,
         messages = [
             {
@@ -31,21 +36,23 @@ def analyze_article(article: Article, entity: Entity) -> dict:
                 ),
             },
         ],
-        format = AnalysisOutput.model_json_schema(),
-        options = {
-            "temperature": 0,
-            "num_ctx": 8192,
-        },
-        stream = False,
-        think = False
+        temperature=0,
+        response_format={
+            "type": "json_schema",
+            "json_schema": {
+                "name": "AnalysisOutput",
+                "strict": True,
+                "schema": AnalysisOutput.model_json_schema()
+            }
+        }
     )
 
-    parsed = AnalysisOutput.model_validate_json(
-        response.message.content
-    ) 
+    content = response.choices[0].message.content
 
-    if not parsed:
+    if not content:
         raise ValueError(f"{MODEL_NAME} returned empty analysis")
+
+    parsed = AnalysisOutput.model_validate_json(content)
 
     return {
         "article_id": article["id"],

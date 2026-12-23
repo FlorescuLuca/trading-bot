@@ -1,8 +1,13 @@
-from ollama import chat
+from openai import OpenAI
 from pydantic import BaseModel
 
 from models import Article, MentionOutput, Extraction
 from config import MODEL_NAME
+
+client = OpenAI(
+    base_url="http://127.0.0.1:10100/inference/v1",
+    api_key="not-needed"
+)
 
 def extract_entities(articles: list[Article]) -> list[Extraction]:
 
@@ -11,7 +16,7 @@ def extract_entities(articles: list[Article]) -> list[Extraction]:
     for article in articles:
         
         print(f"Extracting from {article['title']}")
-        response = chat(
+        response = client.chat.completions.create(
             model = MODEL_NAME,
             messages = [
                 {
@@ -37,25 +42,26 @@ def extract_entities(articles: list[Article]) -> list[Extraction]:
                     )
                 }
             ],
-            format = MentionOutput.model_json_schema(),
-            options = {
-                "temperature": 0,
-                "num_ctx": 8192,
-            },
-            stream = False,
-            think = False
+            temperature=0,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "MentionOutput",
+                    "strict": True,
+                    "schema": MentionOutput.model_json_schema()
+                }
+            }
         )
-        parsed = MentionOutput.model_validate_json(
-            response.message.content
-        )
+        content = response.choices[0].message.content
 
-        status = "COMPLETED"
-        if not parsed.mentions:
-            status = "FAILED"
+        if not content:
+            raise ValueError(f"{MODEL_NAME} returned empty analysis")
+
+        parsed = MentionOutput.model_validate_json(content)
 
         result.append({
             "article_id": article["id"],
-            "status": status,
+            "status": "COMPLETED",
             "result": parsed.model_dump(mode="json"),
             "model": MODEL_NAME
         })
