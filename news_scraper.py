@@ -6,6 +6,7 @@ from playwright.sync_api import Error as PlaywrightError
 from config import (
     FAILURE_MESSAGES,
     MIN_CONTENT_WORDS,
+    MAX_CONTENT_WORDS,
     PLAYWRIGHT_HEADLESS,
     PLAYWRIGHT_JAVASCRIPT_ENABLED,
     PLAYWRIGHT_NAVIGATION_TIMEOUT_MS,
@@ -25,7 +26,7 @@ def valid_content(text):
 
     text = text.lower()
     text = re.sub(TIMESTAMP_LINE, "", text)
-    if len(text.split()) <= MIN_CONTENT_WORDS:
+    if len(text.split()) <= MIN_CONTENT_WORDS or len(text.split()) >= MAX_CONTENT_WORDS:
         return False
 
     return not any(message in text for message in FAILURE_MESSAGES)
@@ -51,6 +52,9 @@ def scrape_playwright(articles: list[Article]) -> None:
                 if response is None:
                     print(f"No navigation response: {article['url']}")
                     continue
+                if response.status >= 400:
+                    print(f"HTTP {response.status} for {article['url']}")
+                    continue
 
                 page.wait_for_timeout(PLAYWRIGHT_POST_NAVIGATION_WAIT_MS)
 
@@ -67,7 +71,6 @@ def scrape_playwright(articles: list[Article]) -> None:
                 if page is not None:
                     page.close()
 
-
         browser.close()
 
 def scrape_article(session, url):
@@ -78,6 +81,7 @@ def scrape_article(session, url):
             headers=headers,
             timeout=REQUEST_TIMEOUT_SECONDS
         )
+        response.raise_for_status()
         text = trafilatura.extract(response.text)
 
         if text is None:
@@ -104,7 +108,6 @@ def scrape_articles(articles: list[Article], session) -> list[Article]:
             article["content"] = text
         else:
             retry_articles.append(article)
-
 
     if retry_articles:
         print(f"Retrying {len(retry_articles)} articles...")

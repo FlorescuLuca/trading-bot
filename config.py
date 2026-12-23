@@ -1,7 +1,18 @@
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_DIR = PROJECT_DIR / "storage" / "data"
+ARTICLES_DB = DATA_DIR / "articles.db"
+ENTITY_JSON = DATA_DIR / "company_tickers_exchange.json"
+ALIAS_JSON = DATA_DIR / "company_aliases.json"
+
+MODEL_NAME = "qwen3.5:9b"
+PROMPT_VERSION = 1.0
+
 FEED_PARAMS = {
     "language": "en-US",
     "country": "US",
-    "timeframe": "1d"
+    "timeframe": "1h"
 }
 
 FEED_QUERIES = [
@@ -31,7 +42,6 @@ FAILURE_MESSAGES = [
     "javascript disabled",
     "enable javascript",
     "enable js",
-    "javascript",
     "please enable js",
     "supports javascript",
     "disable any ad blocker",
@@ -43,11 +53,11 @@ FAILURE_MESSAGES = [
     "automated requests",
     "protect against malicious bots",
     "confirm you are human",
-    "the action you just performed",
-    "403"
+    "the action you just performed"
 ]
 
 MIN_CONTENT_WORDS = 80
+MAX_CONTENT_WORDS = 3000
 TIMESTAMP_LINE_PATTERN = r"(?m)^\s*[-–—]?\s*\d{1,2}:\d{2}\s*$"
 
 REQUEST_TIMEOUT_SECONDS = 10
