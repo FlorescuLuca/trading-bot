@@ -1,3 +1,4 @@
+from uuid import UUID
 import sqlite3
 
 from config import DATA_DIR, ARTICLES_DB
@@ -28,6 +29,13 @@ def ensure_orders():
 
 def save_orders(orders):
     ensure_orders()
+    orders = [
+        {
+            key: str(value) if isinstance(value, UUID) else value
+            for  key, value in order.items()
+        }
+        for order in orders
+    ]
     with sqlite3.connect(ARTICLES_DB) as con:
         con.executemany(
             """

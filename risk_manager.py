@@ -9,7 +9,8 @@ def reject(reason):
         "quantity": 0
     }
 
-def evaluate_trade(prediction, created_at, account, current_price):
+def evaluate_trade(prediction, created_at, trading_client, current_price):
+    account = trading_client.get_account()
     action = prediction["signal"]["action"]
     confidence = prediction["signal"]["confidence"]
 
@@ -33,7 +34,7 @@ def evaluate_trade(prediction, created_at, account, current_price):
     if age_hours < 0 or age_hours > risk_config.MAX_SIGNAL_AGE_HOURS:
         return reject("Signal expired")
 
-    daily_start_equity = float(account.daily_start_equity)
+    daily_start_equity = float(account.last_equity)
 
     daily_loss = (
         daily_start_equity - equity
@@ -44,10 +45,10 @@ def evaluate_trade(prediction, created_at, account, current_price):
         if daily_loss >= risk_config.MAX_DAILY_LOSS_PCT:
             return reject("Daily loss limit reached")
 
-        positions = account.positions
+        positions = trading_client.get_all_positions()
 
         current_position = next(
-            (p for p in positions if p.ticker == prediction["ticker"]),
+            (p for p in positions if p.symbol == prediction["ticker"]),
             None
         )
 
@@ -96,10 +97,10 @@ def evaluate_trade(prediction, created_at, account, current_price):
 
     if action == "SELL":
 
-        positions = account.positions
+        positions = trading_client.get_all_positions()
 
         current_position = next(
-            (p for p in positions if p.ticker == prediction["ticker"]),
+            (p for p in positions if p.symbol == prediction["ticker"]),
             None
         )
 

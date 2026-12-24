@@ -6,7 +6,7 @@ ARTICLES_DB = DATA_DIR / "articles.db"
 ENTITY_JSON = DATA_DIR / "company_tickers_exchange.json"
 ALIAS_JSON = DATA_DIR / "company_aliases.json"
 
-MODEL_NAME = "hf:magnitudedev/Muse-Glimmer-1.5-30B-GGUF/IQ2_XXS/Muse-Glimmer-1.5-30B-IQ2_XXS.gguf"
+MODEL_NAME = "hf:unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf"
 PROMPT_VERSION = 1.0
 
 FEED_PARAMS = {

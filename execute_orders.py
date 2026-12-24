@@ -4,11 +4,15 @@ import json
 import os
 import sqlite3
 
+from dotenv import load_dotenv
+
 from alpaca.trading.client import TradingClient
 from alpaca.trading.enums import OrderSide, OrderType, TimeInForce
 from alpaca.trading.requests import MarketOrderRequest
 from alpaca.data.requests import StockLatestTradeRequest
 from alpaca.data.historical import StockHistoricalDataClient
+
+load_dotenv()
 
 from config import ARTICLES_DB
 
@@ -29,7 +33,7 @@ def get_current_price(ticker):
 
     return result[ticker].price
 
-def get_account():
+def get_trading_client():
     api_key = os.getenv("ALPACA_API_KEY")
     secret_key = os.getenv("ALPACA_SECRET_KEY")
     if not api_key or not secret_key:
@@ -41,7 +45,7 @@ def get_account():
         paper = True
     )
 
-    return trading_client.get_account()
+    return trading_client
 
 def buy_stock(ticker: str, quantity: int, trading_client):
     order_request = MarketOrderRequest(

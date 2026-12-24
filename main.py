@@ -12,7 +12,7 @@ from entity_extraction import extract_entities
 from entity_matching import match_extractions
 from article_analyzer import analyze_article
 from risk_manager import evaluate_trade
-from execute_orders import get_current_price, get_account, execute_order
+from execute_orders import get_current_price, get_trading_client, execute_order
 
 if __name__ == "__main__":
     articles = []
@@ -71,23 +71,26 @@ if __name__ == "__main__":
     print("Managing and executing orders...")
     orders = []
     for prediction in unfinished:
-        price = get_current_price(prediction["ticker"])
-        decision = evaluate_trade(prediction, prediction["created_at"], get_account(), price)
-        order = {
-            "prediction_id": prediction["prediction_id"],
-            "entity_id": prediction["entity_id"],
-            "ticker": prediction["ticker"],
-            "action": prediction["signal"]["action"],
-            "risk_status": decision["status"],
-            "risk_reason": decision["reason"],
-            "quantity": decision["quantity"],
-            "price": price,
-            "alpaca_order_id": None
-        }
+        try:
+            price = get_current_price(prediction["ticker"])
+            decision = evaluate_trade(prediction, prediction["created_at"], get_trading_client(), price)
+            order = {
+                "prediction_id": prediction["prediction_id"],
+                "entity_id": prediction["entity_id"],
+                "ticker": prediction["ticker"],
+                "action": prediction["signal"]["action"],
+                "risk_status": decision["status"],
+                "risk_reason": decision["reason"],
+                "quantity": decision["quantity"],
+                "price": price,
+                "alpaca_order_id": None
+            }
 
-        if decision["status"] == "APPROVED":
-            order["alpaca_order_id"] = execute_order(order)
+            if decision["status"] == "APPROVED":
+                order["alpaca_order_id"] = execute_order(order)
 
-        orders.append(order)
+            orders.append(order)
+        except:
+            print("INVALID ORDER")
 
     save_orders(orders)
